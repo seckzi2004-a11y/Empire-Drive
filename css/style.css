@@ -364,14 +364,12 @@ button.card-photo { border: 0; padding: 0; width: 100%; font: inherit; cursor: z
   .service { padding: 28px 24px; }
 }
 
-/* ===== Conditions ===== */
-.conditions { flex-direction: row !important; flex-wrap: wrap; gap: 40px !important; }
-.conditions > div:first-child { flex: 1 1 320px; min-width: 0; }
-.terms { flex: 1 1 400px; min-width: 0; margin: 0; }
-.terms > div { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 18px 0; border-bottom: 1px solid var(--line); }
-.terms > div:last-child { border-bottom: 0; }
-.terms dt { flex: 0 0 180px; font-weight: 600; }
-.terms dd { flex: 1 1 220px; min-width: 0; margin: 0; color: var(--muted); line-height: 1.6; }
+/* ===== Conditions : mêmes cartes que les services, sur fond gris ===== */
+.section-light .service { background: var(--white); border: 1px solid var(--line); }
+.service-cta { background: var(--ink) !important; border-color: var(--ink) !important; color: var(--white); text-decoration: none; transition: transform 0.2s ease, background 0.2s ease; }
+.service-cta:hover { transform: translateY(-2px); background: var(--red) !important; border-color: var(--red) !important; }
+.service-cta p { color: var(--muted-light); }
+.service-cta .ico { stroke: var(--white); }
 
 /* ===== Contact ===== */
 .contact { color: var(--white); padding: 56px 0; background: radial-gradient(600px 300px at 90% 0%, rgba(210, 17, 31, 0.3), transparent 65%), var(--ink); }
