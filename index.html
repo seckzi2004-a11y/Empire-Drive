@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Empire Drive | Location de voitures à Dakar</title>
-  <meta name="description" content="Empire Drive, location de voitures à Dakar au Sénégal. Meilleurs prix du marché, avec ou sans chauffeur, aéroport et toutes destinations.">
+  <meta name="description" content="Empire Drive, location de voitures à Dakar au Sénégal. Meilleurs prix du marché, avec ou sans chauffeur, livraison à votre adresse, aéroport et toutes régions.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
@@ -16,92 +16,201 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="logo" href="#top"><strong>Empire Drive</strong><small>Meilleurs prix du marché</small></a>
-      <nav class="nav" aria-label="Navigation principale">
+      <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Ouvrir le menu"><span></span></button>
+      <nav class="nav" id="nav" aria-label="Navigation principale">
         <a href="#vehicules">Véhicules</a>
         <a href="#services">Services</a>
         <a href="#conditions">Conditions</a>
         <a href="#contact">Contact</a>
+        <a class="btn btn-accent nav-cta" href="#reserver">Réserver</a>
       </nav>
-      <a class="btn btn-accent" href="#reserver">Réserver</a>
     </div>
   </header>
 
   <main id="top">
 
-    <!-- Hero + formulaire -->
+    <!-- Entrée : grande photo de voiture -->
     <section class="hero">
-      <!-- Décor animé : les voitures sont générées dans js/main.js -->
-      <div class="scene" id="scene" aria-hidden="true"></div>
       <div class="container hero-inner">
         <div class="hero-text">
           <p class="eyebrow">Location · Dakar, Sénégal</p>
           <h1>La voiture qu'il vous faut, <em>au meilleur prix.</em></h1>
-          <p class="lead">Véhicules récents et fiables, avec ou sans chauffeur, pour l'aéroport et toutes destinations. Réservez en quelques minutes.</p>
-          <p class="hero-price">À partir de <strong>25 000 FCFA</strong> / jour</p>
-          <div class="hero-actions">
-            <a class="btn btn-light" href="#vehicules">Voir les véhicules</a>
-            <a class="btn btn-outline" href="#contact">Nous appeler</a>
-          </div>
+          <p class="lead">Location de véhicules avec ou sans chauffeur. Livraison à votre adresse, à l'aéroport AIBD et dans toutes les régions du Sénégal.</p>
         </div>
 
-        <form id="reserver" class="booking" novalidate>
-          <h2 class="booking-title">Demande de réservation</h2>
-
-          <div class="field">
-            <label for="city">Lieu de prise en charge</label>
-            <select id="city" name="city">
-              <option>Dakar centre</option>
-              <option>Aéroport AIBD</option>
-              <option>Saly</option>
-              <option>Saint-Louis</option>
-            </select>
+        <figure class="hero-photo">
+          <div class="stage">
+            <img id="hero-img" src="images/ford-fusion.png" alt="Ford Fusion blanche, véhicule de location Empire Drive" width="731" height="347">
           </div>
+          <figcaption class="cap">Empire Drive · Dakar</figcaption>
+        </figure>
 
-          <div class="row">
-            <div class="field">
-              <label for="start">Départ</label>
-              <input id="start" name="start" type="date" required>
-            </div>
-            <div class="field">
-              <label for="end">Retour</label>
-              <input id="end" name="end" type="date" required>
-            </div>
+        <div class="hero-cta">
+          <p class="hero-price">À partir de <strong id="hero-price">25 000 FCFA</strong> / jour</p>
+          <div class="hero-actions">
+            <a class="btn btn-accent btn-big" href="#vehicules">Voir nos véhicules</a>
+            <a class="btn btn-outline btn-big" href="#reserver">Réserver</a>
           </div>
-
-          <div class="field">
-            <label for="car">Véhicule</label>
-            <select id="car" name="car"></select>
-          </div>
-
-          <div class="row">
-            <div class="field">
-              <label for="nom">Nom complet</label>
-              <input id="nom" name="nom" type="text" autocomplete="name" required>
-            </div>
-            <div class="field">
-              <label for="tel">Téléphone</label>
-              <input id="tel" name="tel" type="tel" placeholder="+221" autocomplete="tel" required>
-            </div>
-          </div>
-
-          <div class="estimate" aria-live="polite">
-            <span id="estimate-label">Choisissez vos dates pour voir le total estimé</span>
-            <strong id="estimate-total"></strong>
-          </div>
-
-          <button class="btn btn-dark btn-block" type="submit">Demander la réservation</button>
-          <p id="form-message" class="form-message" role="status" hidden></p>
-        </form>
+        </div>
       </div>
     </section>
 
-    <!-- Flotte -->
-    <section id="vehicules" class="section">
+    <!-- Flotte : carrousel -->
+    <section id="vehicules" class="section section-dark">
       <div class="container">
-        <h2 class="section-title">Notre flotte</h2>
-        <p class="section-intro">Tarifs par jour, assurance de base incluse.</p>
+        <div class="fleet-head">
+          <div>
+            <h2 class="section-title">Nos véhicules</h2>
+            <p class="section-intro">Tarifs par jour, assurance de base incluse. Faites défiler pour voir toute la flotte, touchez une photo pour la voir en grand.</p>
+          </div>
+          <div class="fleet-arrows" aria-label="Défiler les véhicules">
+            <button type="button" id="fleet-prev" aria-label="Véhicules précédents">&#8249;</button>
+            <button type="button" id="fleet-next" aria-label="Véhicules suivants">&#8250;</button>
+          </div>
+        </div>
         <div id="filters" class="filters" role="group" aria-label="Filtrer par catégorie"></div>
-        <div id="fleet" class="fleet"></div>
+        <div class="carousel">
+          <div id="fleet" class="fleet" tabindex="0" aria-label="Liste des véhicules, faites défiler horizontalement"></div>
+          <div class="fleet-progress" aria-hidden="true"><span id="fleet-bar"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Réservation -->
+    <section id="reserver" class="section section-light">
+      <div class="container narrow">
+        <h2 class="section-title">Réservez votre véhicule</h2>
+        <p class="section-intro">Remplissez le formulaire : votre demande s'ouvre dans WhatsApp et nous vous confirmons rapidement.</p>
+
+        <form id="booking-form" class="booking" novalidate>
+
+          <fieldset class="step">
+            <legend><span class="num">1</span>Choisissez votre véhicule</legend>
+            <div class="field">
+              <label class="sr-only" for="car">Véhicule</label>
+              <select id="car" name="car"></select>
+            </div>
+            <div id="car-pick" class="car-pick" aria-live="polite"></div>
+          </fieldset>
+
+          <fieldset class="step">
+            <legend><span class="num">2</span>Vos dates</legend>
+            <div class="row">
+              <div class="field">
+                <label for="start">Départ</label>
+                <input id="start" name="start" type="date" required>
+              </div>
+              <div class="field">
+                <label for="end">Retour</label>
+                <input id="end" name="end" type="date" required>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="step">
+            <legend><span class="num">3</span>Avec ou sans chauffeur ?</legend>
+            <div class="opts">
+              <label class="opt">
+                <input type="radio" name="driver" value="0" checked>
+                <span class="opt-body">
+                  <strong>Sans chauffeur</strong>
+                  <span>Vous conduisez vous-même.</span>
+                  <em>0 FCFA supplémentaire</em>
+                </span>
+              </label>
+              <label class="opt">
+                <input type="radio" name="driver" value="1">
+                <span class="opt-body">
+                  <strong>Avec chauffeur</strong>
+                  <span>Un chauffeur professionnel vous accompagne, 24h.</span>
+                  <em>+20 000 FCFA / jour</em>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="step">
+            <legend><span class="num">4</span>Livraison du véhicule</legend>
+            <div class="seg" role="radiogroup" aria-label="Livraison">
+              <label class="seg-opt">
+                <input type="radio" name="delivery" value="0" checked>
+                <span>Sans livraison</span>
+              </label>
+              <label class="seg-opt">
+                <input type="radio" name="delivery" value="1">
+                <span>Avec livraison</span>
+              </label>
+            </div>
+            <p id="delivery-note" class="note">Vous récupérez le véhicule auprès de l'agence à Dakar.</p>
+            <div id="delivery-fields" class="delivery-fields" hidden>
+              <div class="field">
+                <label for="city">Ville ou région de livraison</label>
+                <select id="city" name="city">
+                  <optgroup label="Dakar et aéroport">
+                    <option>Dakar centre</option>
+                    <option>Aéroport AIBD</option>
+                  </optgroup>
+                  <optgroup label="Petite Côte">
+                    <option>Saly</option>
+                    <option>Mbour</option>
+                  </optgroup>
+                  <optgroup label="Régions du Sénégal">
+                    <option>Diourbel</option>
+                    <option>Fatick</option>
+                    <option>Kaffrine</option>
+                    <option>Kaolack</option>
+                    <option>Kédougou</option>
+                    <option>Kolda</option>
+                    <option>Louga</option>
+                    <option>Matam</option>
+                    <option>Saint-Louis</option>
+                    <option>Sédhiou</option>
+                    <option>Tambacounda</option>
+                    <option>Thiès</option>
+                    <option>Ziguinchor</option>
+                  </optgroup>
+                  <optgroup label="Autre">
+                    <option>Autre lieu (à préciser)</option>
+                  </optgroup>
+                </select>
+              </div>
+              <div class="field">
+                <label for="address">Adresse de livraison</label>
+                <input id="address" name="address" type="text" maxlength="200" placeholder="Quartier, rue, repère (ex. Almadies, près de…)" autocomplete="street-address">
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="step">
+            <legend><span class="num">5</span>Vos coordonnées</legend>
+            <div class="row">
+              <div class="field">
+                <label for="nom">Nom complet</label>
+                <input id="nom" name="nom" type="text" autocomplete="name" required>
+              </div>
+              <div class="field">
+                <label for="tel">Téléphone</label>
+                <input id="tel" name="tel" type="tel" placeholder="+221" autocomplete="tel" required>
+              </div>
+            </div>
+          </fieldset>
+
+          <div class="recap" aria-live="polite">
+            <h3>Récapitulatif</h3>
+            <dl>
+              <div><dt id="r-car-label">Location</dt><dd id="r-car">—</dd></div>
+              <div><dt>Chauffeur</dt><dd id="r-driver">0 FCFA</dd></div>
+              <div><dt>Livraison</dt><dd id="r-delivery">0 FCFA</dd></div>
+            </dl>
+            <div class="total">
+              <span id="estimate-label">Choisissez vos dates pour voir le total estimé</span>
+              <strong id="estimate-total"></strong>
+            </div>
+          </div>
+
+          <button class="btn btn-accent btn-block btn-big" type="submit">Demander la réservation</button>
+          <p id="form-message" class="form-message" role="status" hidden></p>
+        </form>
       </div>
     </section>
 
@@ -111,20 +220,24 @@
         <h2 class="section-title">Ce que nous faisons pour vous</h2>
         <div class="services">
           <div class="service">
-            <h3>Véhicules récents et fiables</h3>
-            <p>Une flotte entretenue et contrôlée avant chaque location, pour rouler l'esprit tranquille.</p>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l1.6-4.6A2 2 0 017.5 7h9a2 2 0 011.9 1.4L20 13"/><path d="M3 13h18v4a1 1 0 01-1 1h-1v1.5h-2V18H7v1.5H5V18H4a1 1 0 01-1-1z"/><circle cx="7.5" cy="15.5" r="1"/><circle cx="16.5" cy="15.5" r="1"/></svg>
+            <h3>Location automobile</h3>
+            <p>Des véhicules récents, entretenus et contrôlés avant chaque location.</p>
           </div>
           <div class="service">
-            <h3>Avec ou sans chauffeur</h3>
-            <p>Conduisez vous-même ou confiez le volant à l'un de nos chauffeurs, en ville ou sur un long trajet.</p>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg>
+            <h3>Avec chauffeur</h3>
+            <p>Voyagez en toute tranquillité, en ville ou sur un long trajet.</p>
           </div>
           <div class="service">
-            <h3>Aéroport et toutes destinations</h3>
-            <p>Prise en charge à l'aéroport AIBD, à votre hôtel ou à votre adresse, puis partout au Sénégal.</p>
+            <svg class="ico ico-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 00-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+            <h3>Transfert aéroport</h3>
+            <p>Prise en charge à l'aéroport AIBD, à votre hôtel ou à votre adresse.</p>
           </div>
           <div class="service">
-            <h3>Service rapide et sécurisé</h3>
-            <p>Réponse rapide par WhatsApp, contrat clair et assistance pendant toute la durée de la location.</p>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0116 0v2"/><path d="M4 14h3v5H5a1 1 0 01-1-1zM20 14h-3v5h2a1 1 0 001-1z"/><path d="M18 19c0 1.5-2 2-5 2"/></svg>
+            <h3>Assistance</h3>
+            <p>Une équipe disponible par WhatsApp pendant toute la durée de la location.</p>
           </div>
         </div>
       </div>
@@ -139,6 +252,8 @@
         </div>
         <dl class="terms">
           <div><dt>Documents</dt><dd>Permis de conduire valide et pièce d'identité ou passeport.</dd></div>
+          <div><dt>Chauffeur</dt><dd>20 000 FCFA par jour (24h), en option.</dd></div>
+          <div><dt>Livraison</dt><dd>10 000 FCFA, à l'adresse de votre choix.</dd></div>
           <div><dt>Âge minimum</dt><dd>Âge minimum et ancienneté du permis précisés lors de la réservation.</dd></div>
           <div><dt>Caution</dt><dd>Une caution est demandée selon le véhicule, restituée au retour du véhicule.</dd></div>
           <div><dt>Kilométrage</dt><dd>Kilométrage convenu à la réservation selon le véhicule et la destination.</dd></div>

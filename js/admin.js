@@ -25,7 +25,9 @@ function start() {
   let unsubBookings = null;
   let vehicles = [];
   let editingId = null;
-  let photoData = ""; // image choisie (data URL), "" = aucune
+  const MAX_PHOTOS = 8;
+  const MAX_CHARS_PER_PHOTO = 105000; // 8 photos restent sous la limite de 1 Mo d'un document Firestore
+  let photos = []; // photos choisies (data URL), la première est la principale
 
   // ---------- Connexion ----------
   auth.onAuthStateChanged((user) => {
@@ -113,6 +115,11 @@ function start() {
   }
 
   // ---------- Véhicules : liste ----------
+  function vehiclePhotos(v) {
+    if (Array.isArray(v.images) && v.images.length) return v.images;
+    return v.image ? [v.image] : [];
+  }
+
   function renderVehicles() {
     $("count-vehicles").textContent = vehicles.length;
     const list = $("vehicle-list");
@@ -122,10 +129,10 @@ function start() {
     }
     list.innerHTML = vehicles.map((v) => `
       <div class="vrow ${v.available === false ? "off" : ""}" data-id="${esc(v.id)}">
-        <div class="thumb">${v.image ? `<img src="${esc(v.image)}" alt="">` : "Sans photo"}</div>
+        <div class="thumb">${vehiclePhotos(v)[0] ? `<img src="${esc(vehiclePhotos(v)[0])}" alt="">` : "Sans photo"}</div>
         <div class="vinfo">
           <strong>${esc(v.name)}</strong>
-          <span>${esc(v.cat)} · ${esc(v.seats)} places · ${esc(v.trans)} · ${esc(v.fuel)}</span>
+          <span>${esc(v.cat)} · ${esc(v.seats)} places · ${esc(v.trans)} · ${esc(v.fuel)} · ${vehiclePhotos(v).length} photo${vehiclePhotos(v).length > 1 ? "s" : ""}</span>
         </div>
         <div class="price-edit">
           <input type="number" min="0" step="500" value="${esc(v.price)}" aria-label="Prix par jour de ${esc(v.name)}">
@@ -174,17 +181,36 @@ function start() {
     trans: $("v-trans"), fuel: $("v-fuel"), photo: $("v-photo"), avail: $("v-available")
   };
 
-  function setPreview(src) {
-    $("photo-preview").innerHTML = src ? `<img src="${esc(src)}" alt="Aperçu">` : `<span>Aucune photo</span>`;
+  function renderPhotos() {
+    $("photo-count").textContent = `(${photos.length} / ${MAX_PHOTOS})`;
+    $("photo-grid").innerHTML = photos.map((src, i) => `
+      <div class="pitem ${i === 0 ? "main" : ""}" data-i="${i}">
+        ${i === 0 ? `<span class="pbadge">Principale</span>` : ""}
+        <div class="pthumb"><img src="${esc(src)}" alt="Photo ${i + 1}"></div>
+        <div class="pbtns">
+          ${i > 0 ? `<button type="button" class="btn btn-ghost-dark btn-sm" data-p="first">En premier</button>` : ""}
+          <button type="button" class="btn btn-danger btn-sm" data-p="del">Retirer</button>
+        </div>
+      </div>`).join("");
+    f.photo.disabled = photos.length >= MAX_PHOTOS;
   }
+
+  $("photo-grid").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-p]");
+    if (!btn) return;
+    const i = Number(btn.closest(".pitem").dataset.i);
+    if (btn.dataset.p === "del") photos.splice(i, 1);
+    else if (btn.dataset.p === "first") photos.unshift(...photos.splice(i, 1));
+    renderPhotos();
+  });
 
   function resetForm() {
     editingId = null;
-    photoData = "";
+    photos = [];
     $("vehicle-form").reset();
     f.seats.value = 5;
     f.avail.checked = true;
-    setPreview("");
+    renderPhotos();
     $("form-title").textContent = "Ajouter un véhicule";
     $("save-btn").textContent = "Enregistrer le véhicule";
     $("cancel-btn").hidden = true;
@@ -192,7 +218,7 @@ function start() {
 
   function fillForm(v) {
     editingId = v.id;
-    photoData = v.image || "";
+    photos = [...vehiclePhotos(v)];
     f.name.value = v.name || "";
     f.cat.value = v.cat || "Berline";
     f.price.value = v.price ?? "";
@@ -201,7 +227,7 @@ function start() {
     f.fuel.value = v.fuel || "Essence";
     f.avail.checked = v.available !== false;
     f.photo.value = "";
-    setPreview(photoData);
+    renderPhotos();
     $("form-title").textContent = "Modifier « " + v.name + " »";
     $("save-btn").textContent = "Enregistrer les modifications";
     $("cancel-btn").hidden = false;
@@ -216,15 +242,17 @@ function start() {
       const url = URL.createObjectURL(file);
       img.onload = () => {
         URL.revokeObjectURL(url);
-        for (const maxW of [900, 700, 520, 400]) {
-          const s = Math.min(1, maxW / img.width);
-          const c = document.createElement("canvas");
-          c.width = Math.round(img.width * s);
-          c.height = Math.round(img.height * s);
-          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-          let out = c.toDataURL("image/webp", 0.85);
-          if (!out.startsWith("data:image/webp")) out = c.toDataURL("image/png");
-          if (out.length < 800000) return resolve(out);
+        for (const maxW of [1000, 820, 680, 560, 460, 380, 300]) {
+          for (const q of [0.82, 0.66]) {
+            const s = Math.min(1, maxW / img.width);
+            const c = document.createElement("canvas");
+            c.width = Math.round(img.width * s);
+            c.height = Math.round(img.height * s);
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            let out = c.toDataURL("image/webp", q);
+            if (!out.startsWith("data:image/webp")) out = c.toDataURL("image/jpeg", q);
+            if (out.length < MAX_CHARS_PER_PHOTO) return resolve(out);
+          }
         }
         reject(new Error("Image trop lourde"));
       };
@@ -234,13 +262,25 @@ function start() {
   }
 
   f.photo.addEventListener("change", async () => {
-    const file = f.photo.files[0];
-    if (!file) return;
-    try {
-      photoData = await imageToDataUrl(file);
-      setPreview(photoData);
-    } catch (ex) {
-      formMessage("Impossible de lire cette image. Essaie un fichier PNG ou JPG plus léger.", true);
+    const files = [...f.photo.files];
+    f.photo.value = "";
+    if (!files.length) return;
+    const room = MAX_PHOTOS - photos.length;
+    const chosen = files.slice(0, Math.max(room, 0));
+    let failed = 0;
+    formMessage("Préparation des photos…");
+    for (const file of chosen) {
+      try { photos.push(await imageToDataUrl(file)); renderPhotos(); }
+      catch (ex) { failed++; }
+    }
+    const skipped = files.length - chosen.length;
+    if (failed || skipped) {
+      formMessage(
+        [failed ? `${failed} photo(s) illisible(s) ou trop lourde(s).` : "", skipped ? `${skipped} photo(s) ignorée(s) : maximum ${MAX_PHOTOS} par véhicule.` : ""].filter(Boolean).join(" "),
+        true
+      );
+    } else {
+      $("form-msg").hidden = true;
     }
   });
 
@@ -268,9 +308,13 @@ function start() {
       seats: Number(f.seats.value),
       trans: f.trans.value,
       fuel: f.fuel.value,
-      image: photoData,
+      image: photos[0] || "",
+      images: photos,
       available: f.avail.checked
     };
+    if (photos.reduce((n, p) => n + p.length, 0) > 950000) {
+      return formMessage("Les photos sont trop lourdes au total. Retire-en une ou deux.", true);
+    }
 
     const btn = $("save-btn");
     btn.disabled = true;
@@ -322,8 +366,9 @@ function start() {
         </div>
         <div>
           <p><strong>${esc(b.car)}</strong></p>
-          <p class="small">${esc(b.city)}</p>
           <p class="small">Du ${esc(b.start)} au ${esc(b.end)} (${esc(b.days)} j)</p>
+          <p class="small">${b.driver ? "Avec chauffeur" : "Sans chauffeur"}</p>
+          <p class="small">${b.delivery ? "Livraison : " + esc(b.city) + (b.address ? ", " + esc(b.address) : "") : esc(b.city || "Retrait à l'agence")}</p>
         </div>
         <div>
           <p class="total">${fmt(b.total || 0)}</p>

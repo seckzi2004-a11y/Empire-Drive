@@ -3,7 +3,11 @@
 // ============================================================
 
 // Numéro WhatsApp au format international, sans + ni espaces
-const WHATSAPP_NUMBER = "221774729776";
+const WHATSAPP_NUMBER = "221704890989";
+
+// Options payantes du formulaire de réservation (en FCFA)
+const DRIVER_PER_DAY = 20000; // chauffeur, par jour (24h)
+const DELIVERY_FEE = 10000;   // livraison du véhicule, une seule fois
 
 // Flotte de démonstration. Elle s'affiche seulement tant que Firebase n'est pas
 // configuré (js/firebase-config.js). Ensuite, les voitures se gèrent depuis admin.html.
@@ -61,7 +65,13 @@ function saveReservation(r) {
 const filtersEl = document.getElementById("filters");
 const fleetEl = document.getElementById("fleet");
 const carSelect = document.getElementById("car");
-const form = document.getElementById("reserver");
+const form = document.getElementById("booking-form");
+const fleetPrev = document.getElementById("fleet-prev");
+const fleetNext = document.getElementById("fleet-next");
+const fleetBar = document.getElementById("fleet-bar");
+const carPick = document.getElementById("car-pick");
+const deliveryFields = document.getElementById("delivery-fields");
+const deliveryNote = document.getElementById("delivery-note");
 const startInput = document.getElementById("start");
 const endInput = document.getElementById("end");
 const estimateLabel = document.getElementById("estimate-label");
@@ -84,10 +94,38 @@ function renderFilters() {
       currentCat = cat;
       renderFilters();
       renderFleet();
+      fleetEl.scrollLeft = 0;
+      updateCarousel();
     });
     filtersEl.appendChild(btn);
   });
 }
+
+// --- Carrousel des véhicules : flèches et barre de progression ---
+function updateCarousel() {
+  const max = fleetEl.scrollWidth - fleetEl.clientWidth;
+  const track = fleetBar.parentElement;
+  track.hidden = max <= 2;
+  if (max <= 2) { fleetPrev.disabled = fleetNext.disabled = true; return; }
+  const width = Math.max((fleetEl.clientWidth / fleetEl.scrollWidth) * 100, 12);
+  fleetBar.style.width = width + "%";
+  fleetBar.style.left = (fleetEl.scrollLeft / max) * (100 - width) + "%";
+  fleetPrev.disabled = fleetEl.scrollLeft <= 2;
+  fleetNext.disabled = fleetEl.scrollLeft >= max - 2;
+}
+function scrollFleet(dir) {
+  const card = fleetEl.querySelector(".card");
+  const step = card ? card.getBoundingClientRect().width + 16 : fleetEl.clientWidth * 0.8;
+  fleetEl.scrollBy({ left: dir * step * (window.innerWidth > 1000 ? 2 : 1), behavior: "smooth" });
+}
+fleetPrev.addEventListener("click", () => scrollFleet(-1));
+fleetNext.addEventListener("click", () => scrollFleet(1));
+fleetEl.addEventListener("scroll", updateCarousel, { passive: true });
+window.addEventListener("resize", updateCarousel);
+fleetEl.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") { e.preventDefault(); scrollFleet(1); }
+  if (e.key === "ArrowLeft") { e.preventDefault(); scrollFleet(-1); }
+});
 
 // --- Galerie photos (jusqu'à 8 par véhicule) ---
 function carImages(car) {
@@ -182,6 +220,7 @@ function renderFleet() {
   fleetEl.innerHTML = "";
   if (!FLEET.length) {
     fleetEl.innerHTML = `<p class="empty">Nos véhicules seront bientôt en ligne. Contactez-nous sur WhatsApp pour connaître les disponibilités.</p>`;
+    updateCarousel();
     return;
   }
   FLEET.filter((c) => currentCat === "Tous" || c.cat === currentCat).forEach((car) => {
@@ -222,6 +261,7 @@ function renderFleet() {
     });
     fleetEl.appendChild(card);
   });
+  requestAnimationFrame(updateCarousel);
 }
 
 // --- Liste déroulante du formulaire ---
@@ -232,28 +272,68 @@ function renderCarSelect() {
     .join("");
 }
 
-// --- Estimation du prix ---
+// Petit aperçu du véhicule choisi, sous la liste
+function renderCarPick() {
+  const car = FLEET.find((c) => c.name === carSelect.value);
+  if (!car) { carPick.innerHTML = ""; return; }
+  const img = carImages(car)[0];
+  carPick.innerHTML = `
+    <div class="pthumb">${img ? `<img src="${esc(img)}" alt="">` : ""}</div>
+    <div><strong>${esc(car.name)}</strong><span>${esc(car.seats)} places · ${esc(car.trans)} · ${esc(car.fuel)}</span></div>`;
+}
+
+// --- Calcul du prix : location + chauffeur (par jour) + livraison (une fois) ---
 function getDays() {
   if (!startInput.value || !endInput.value) return 0;
   const ms = new Date(endInput.value) - new Date(startInput.value);
   return Math.round(ms / 86400000);
 }
 
-function updateEstimate() {
-  const car = FLEET.find((c) => c.name === carSelect.value);
+function getPricing() {
+  const car = FLEET.find((c) => c.name === carSelect.value) || null;
   const days = getDays();
-  if (!car) {
+  const driver = form.elements.driver.value === "1";
+  const delivery = form.elements.delivery.value === "1";
+  const rental = car ? car.price * days : 0;
+  const driverCost = driver ? DRIVER_PER_DAY * days : 0;
+  const deliveryCost = delivery ? DELIVERY_FEE : 0;
+  return { car, days, driver, delivery, rental, driverCost, deliveryCost, total: rental + driverCost + deliveryCost };
+}
+
+const $id = (id) => document.getElementById(id);
+
+function updateEstimate() {
+  const p = getPricing();
+  renderCarPick();
+
+  if (!p.car) {
     estimateLabel.textContent = "Aucun véhicule disponible pour le moment";
     estimateTotal.textContent = "";
     return;
   }
-  if (days > 0) {
-    estimateLabel.textContent = `Total estimé pour ${days} ${days > 1 ? "jours" : "jour"}`;
-    estimateTotal.textContent = fmt(car.price * days);
+
+  $id("r-car-label").textContent = p.days > 0 ? `Location · ${p.days} ${p.days > 1 ? "jours" : "jour"}` : "Location";
+  $id("r-car").textContent = p.days > 0 ? fmt(p.rental) : fmt(p.car.price) + " / jour";
+  $id("r-driver").textContent = !p.driver ? "0 FCFA" : p.days > 0 ? fmt(p.driverCost) : "+" + fmt(DRIVER_PER_DAY) + " / jour";
+  $id("r-delivery").textContent = fmt(p.deliveryCost);
+
+  if (p.days > 0) {
+    estimateLabel.textContent = `Total estimé pour ${p.days} ${p.days > 1 ? "jours" : "jour"}`;
+    estimateTotal.textContent = fmt(p.total);
   } else {
     estimateLabel.textContent = "Choisissez vos dates pour voir le total estimé";
-    estimateTotal.textContent = fmt(car.price) + " / jour";
+    estimateTotal.textContent = fmt(p.car.price + (p.driver ? DRIVER_PER_DAY : 0)) + " / jour" + (p.delivery ? " + livraison" : "");
   }
+}
+
+// Livraison : affiche l'adresse seulement si elle est demandée
+function updateDelivery() {
+  const on = form.elements.delivery.value === "1";
+  deliveryFields.hidden = !on;
+  deliveryNote.textContent = on
+    ? `Livraison à votre adresse : +${fmt(DELIVERY_FEE)}.`
+    : "Vous récupérez le véhicule auprès de l'agence à Dakar.";
+  updateEstimate();
 }
 
 // --- Envoi de la demande par WhatsApp ---
@@ -266,53 +346,73 @@ function showMessage(text, isError) {
 form.addEventListener("submit", (e) => {
   e.preventDefault();
   const data = new FormData(form);
-  const days = getDays();
+  const p = getPricing();
+  const addressInput = document.getElementById("address");
 
   // Vérification simple des champs obligatoires
   let ok = true;
-  ["start", "end", "nom", "tel"].forEach((id) => {
+  ["start", "end", "nom", "tel"].concat(p.delivery ? ["address"] : []).forEach((id) => {
     const input = document.getElementById(id);
     const empty = !input.value.trim();
     input.classList.toggle("invalid", empty);
     if (empty) ok = false;
   });
+  if (!p.delivery) addressInput.classList.remove("invalid");
   if (!ok) return showMessage("Merci de remplir tous les champs.", true);
-  if (days <= 0) return showMessage("La date de retour doit être après la date de départ.", true);
+  if (p.days <= 0) return showMessage("La date de retour doit être après la date de départ.", true);
+  if (!p.car) return showMessage("Choisissez un véhicule disponible.", true);
 
-  const car = FLEET.find((c) => c.name === data.get("car"));
-  if (!car) return showMessage("Choisissez un véhicule disponible.", true);
+  const place = p.delivery ? String(data.get("city")) : "Retrait à l'agence";
+  const address = p.delivery ? String(data.get("address")).trim().slice(0, 200) : "";
   const text =
     `Bonjour, je souhaite réserver :\n` +
-    `Véhicule : ${car.name}\n` +
-    `Lieu : ${data.get("city")}\n` +
-    `Du ${data.get("start")} au ${data.get("end")} (${days} jours)\n` +
-    `Total estimé : ${fmt(car.price * days)}\n` +
+    `Véhicule : ${p.car.name}\n` +
+    `Du ${data.get("start")} au ${data.get("end")} (${p.days} ${p.days > 1 ? "jours" : "jour"})\n` +
+    `Chauffeur : ${p.driver ? `Oui (+${fmt(DRIVER_PER_DAY)} / jour)` : "Non"}\n` +
+    `Livraison : ${p.delivery ? `Oui (+${fmt(DELIVERY_FEE)}) - ${place}, ${address}` : "Non (retrait à l'agence)"}\n` +
+    `Total estimé : ${fmt(p.total)}\n` +
     `Nom : ${data.get("nom")}\n` +
     `Téléphone : ${data.get("tel")}`;
 
-  const url = `https://wa.me/${704890989}?text=${encodeURIComponent(text)}`;
+  const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
   window.open(url, "_blank", "noopener");
   // Enregistre aussi la demande dans l'espace admin (si Firebase est configuré)
   saveReservation({
     nom: String(data.get("nom")).trim().slice(0, 100),
     tel: String(data.get("tel")).trim().slice(0, 40),
-    car: car.name,
-    city: String(data.get("city")),
+    car: p.car.name,
+    city: place,
     start: String(data.get("start")),
     end: String(data.get("end")),
-    days,
-    total: car.price * days
+    days: p.days,
+    total: p.total,
+    driver: p.driver,
+    delivery: p.delivery,
+    address
   });
   showMessage("Votre demande s'ouvre dans WhatsApp. Envoyez le message pour la confirmer.");
 });
 
 [startInput, endInput, carSelect].forEach((el) => el.addEventListener("change", updateEstimate));
+form.querySelectorAll('input[name="driver"]').forEach((el) => el.addEventListener("change", updateEstimate));
+form.querySelectorAll('input[name="delivery"]').forEach((el) => el.addEventListener("change", updateDelivery));
 
 // Dates : pas avant aujourd'hui, retour après le départ
 const today = new Date().toISOString().split("T")[0];
 startInput.min = today;
 endInput.min = today;
 startInput.addEventListener("change", () => { endInput.min = startInput.value || today; });
+
+// --- Menu du téléphone ---
+const menuBtn = document.getElementById("menu-btn");
+const navEl = document.getElementById("nav");
+function setMenu(open) {
+  navEl.classList.toggle("open", open);
+  menuBtn.setAttribute("aria-expanded", String(open));
+  menuBtn.setAttribute("aria-label", open ? "Fermer le menu" : "Ouvrir le menu");
+}
+menuBtn.addEventListener("click", () => setMenu(!navEl.classList.contains("open")));
+navEl.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
 
 // --- Silhouettes de voitures (dessins vectoriels génériques) ---
 const SHAPES = {
@@ -348,32 +448,9 @@ function carSvg(type) {
   </svg>`;
 }
 
-// --- Décor animé du hero : vraies voitures qui roulent sur la route ---
-// Pour ajouter d'autres voitures : mets une photo détourée (PNG transparent,
-// voiture vue de 3/4 avant, roulant vers la gauche) dans images/ et ajoute-la ici.
-const SCENE_CARS = [
-  { src: "images/ford-fusion.png", lane: "far",  dur: 46, delay: -8,  x: "62%" },
-  { src: "images/ford-fusion.png", lane: "mid",  dur: 31, delay: -22, x: "30%" },
-  { src: "images/ford-fusion.png", lane: "near", dur: 21, delay: -6,  x: "12%" },
-  { src: "images/ford-fusion.png", lane: "far",  dur: 46, delay: -31, x: "85%" },
-  { src: "images/ford-fusion.png", lane: "near", dur: 21, delay: -17, x: "55%" }
-];
-
-function renderScene() {
-  const scene = document.getElementById("scene");
-  if (!scene) return;
-  scene.innerHTML =
-    `<div class="road"></div>` +
-    SCENE_CARS.map((c) =>
-      `<div class="car car-${c.lane}" style="--dur:${c.dur}s;--delay:${c.delay}s;--x:${c.x}">
-         <div class="car-inner"><span class="beam"></span><span class="glow"></span><img src="${c.src}" alt=""></div>
-       </div>`
-    ).join("");
-}
-
 // --- Apparition au défilement ---
 function setupReveal() {
-  const items = document.querySelectorAll(".section-title, .section-intro, .filters, .service, .terms > div, .contact-inner > *");
+  const items = document.querySelectorAll(".section-title, .section-intro, .filters, .booking, .service, .terms > div, .contact-inner > *");
   items.forEach((el, i) => {
     el.classList.add("reveal");
     el.style.transitionDelay = (i % 4) * 80 + "ms";
@@ -399,10 +476,11 @@ function renderAll() {
   renderFleet();
   renderCarSelect();
   if (FLEET.some((c) => c.name === "Ford Fusion" && c.available !== false)) carSelect.value = "Ford Fusion";
-  updateEstimate();
+  updateDelivery();
+  const prices = FLEET.filter((c) => c.available !== false && Number(c.price) > 0).map((c) => Number(c.price));
+  if (prices.length) document.getElementById("hero-price").textContent = fmt(Math.min(...prices));
 }
 
-renderScene();
 setupReveal();
 if (db) {
   fleetEl.innerHTML = `<p class="empty">Chargement des véhicules…</p>`;

@@ -14,7 +14,7 @@ index.html          Site public
 admin.html          Espace administrateur (voitures, prix, réservations)
 css/style.css       Couleurs (variables en haut), mise en page du site
 css/admin.css       Style de l'espace administrateur
-js/main.js          Flotte, filtres, estimation, voitures animées, envoi WhatsApp
+js/main.js          Carrousel des véhicules, filtres, calcul du prix (chauffeur, livraison), envoi WhatsApp
 js/admin.js         Logique de l'espace administrateur
 js/firebase-config.js   Tes clés Firebase à renseigner
 firestore.rules     Règles de sécurité de la base
@@ -23,10 +23,10 @@ firebase.json       Configuration du déploiement
 
 ## À modifier en premier
 
-- `js/main.js` : `WHATSAPP_NUMBER`. La liste `DEFAULT_FLEET` ne sert que de démonstration tant que Firebase n'est pas configuré.
+- `js/main.js` : `WHATSAPP_NUMBER`, `DRIVER_PER_DAY` (chauffeur, 20 000 FCFA par jour) et `DELIVERY_FEE` (livraison, 10 000 FCFA). La liste `DEFAULT_FLEET` ne sert que de démonstration tant que Firebase n'est pas configuré.
 - `index.html` : nom de l'agence, téléphone, adresse, horaires, conditions (textes entre crochets).
 - `css/style.css` : couleurs dans `:root`.
-- Photos : mets-les dans `images/` et indique le chemin dans `image` (ex. `images/corolla.png`). Pour l'animation du haut de page, utilise des PNG détourés (fond transparent) et ajoute-les dans `SCENE_CARS`.
+- Photos : mets-les dans `images/` et indique le chemin dans `image` (ex. `images/corolla.png`). La grande photo de l'entrée est `images/ford-fusion.png` (dans `index.html`, balise `hero-img`) : remplace-la par un PNG détouré de ta voiture vedette.
 
 ## Espace administrateur (voitures, prix, réservations)
 
