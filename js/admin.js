@@ -5,7 +5,6 @@
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (n) => Number(n).toLocaleString("fr-FR") + " FCFA";
-
 const cfg = window.FIREBASE_CONFIG;
 const configured = cfg && cfg.apiKey && !cfg.apiKey.startsWith("VOTRE") && window.firebase;
 
