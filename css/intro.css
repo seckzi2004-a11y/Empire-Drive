@@ -1,0 +1,53 @@
+/* ============================================================
+   Animation d'ouverture (voir js/intro.js)
+   ============================================================ */
+.splash { display: none; }
+
+html.intro .splash {
+  display: grid; place-items: center; position: fixed; inset: 0; z-index: 200;
+  background: #07070A; transition: transform 1s cubic-bezier(.77, 0, .18, 1);
+}
+html.intro.intro-done .splash { transform: translateY(-100%); }
+html.intro:not(.intro-done) body { overflow: hidden; }
+
+.splash-inner { text-align: center; }
+.splash img { width: min(260px, 58vw); height: auto; margin-inline: auto; animation: splashLogo 1.2s ease both; }
+.splash-line { display: block; height: 2px; width: 0; margin: 18px auto 0; background: linear-gradient(90deg, transparent, #D2111F, transparent); animation: splashLine 1.3s .3s ease forwards; }
+@keyframes splashLogo { from { opacity: 0; transform: scale(.92); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes splashLine { to { width: min(340px, 72vw); } }
+
+/* En-tête : descend une fois l'écran levé */
+html.intro:not(.intro-done) .top { opacity: 0; }
+html.intro.intro-done .top { animation: topIn .9s .5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes topIn { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: none; } }
+
+/* La voiture arrive à toute vitesse puis flotte doucement */
+html.intro:not(.intro-done) .bg-car { opacity: 0; }
+html.intro.intro-done .bg-car {
+  --tx: 0px;
+  animation: carIn 1.9s .1s cubic-bezier(.16, .84, .24, 1) both, float 9s ease-in-out 2.1s infinite;
+}
+@keyframes carIn {
+  from { opacity: 0; translate: calc(var(--tx) + 48vw) 0; filter: blur(16px) drop-shadow(0 30px 50px rgba(0, 0, 0, .7)); }
+  to   { opacity: 1; translate: var(--tx) 0; filter: blur(0) drop-shadow(0 30px 50px rgba(0, 0, 0, .7)); }
+}
+@media (max-width: 640px) { html.intro.intro-done .bg-car { --tx: -50%; } }
+
+/* Reflet de lumière qui traverse l'écran */
+.bg::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, .16) 50%, transparent 60%); }
+html.intro.intro-done .bg::after { animation: sweep 1.7s .3s ease-out forwards; }
+@keyframes sweep { from { opacity: 1; transform: translateX(-120%); } to { opacity: 1; transform: translateX(120%); } }
+
+/* Les textes du haut apparaissent un par un */
+html.intro:not(.intro-done) .hero-inner > * { opacity: 0; }
+html.intro.intro-done .hero-inner > * { animation: heroIn 1s cubic-bezier(.2, .8, .2, 1) both; }
+html.intro.intro-done .hero-inner > :nth-child(1) { animation-delay: .55s; }
+html.intro.intro-done .hero-inner > :nth-child(2) { animation-delay: .7s; }
+html.intro.intro-done .hero-inner > :nth-child(3) { animation-delay: .9s; }
+html.intro.intro-done .hero-inner > :nth-child(4) { animation-delay: 1.05s; }
+html.intro.intro-done .hero-inner > :nth-child(5) { animation-delay: 1.2s; }
+@keyframes heroIn { from { opacity: 0; transform: translateY(34px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash { display: none !important; }
+}
