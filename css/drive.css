@@ -1,0 +1,61 @@
+/* ============================================================
+   La voiture roule (voir js/drive.js)
+   ============================================================ */
+.bg-car .car-body { display: block; width: 100%; height: auto; }
+
+/* Roues : un disque qui tourne par-dessus chaque roue de la photo */
+.bg-car .wheel {
+  position: absolute; width: 11.56%; height: auto; aspect-ratio: 1; pointer-events: none;
+  transform-origin: 50% 50%; filter: blur(.9px);
+  animation: spin .22s linear infinite;
+}
+.bg-car .wheel-front { left: 12.12%; top: 58.02%; }
+.bg-car .wheel-rear  { left: 75.06%; top: 59.79%; }
+@keyframes spin { to { transform: rotate(-360deg); } }
+
+/* Petites vibrations de la caisse, comme sur la route */
+@keyframes drive {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  20% { transform: translateY(-1.5px) rotate(-.10deg); }
+  45% { transform: translateY(.5px) rotate(.06deg); }
+  70% { transform: translateY(-1px) rotate(.10deg); }
+}
+.bg-car { animation-name: drive; animation-duration: 1.3s; }
+
+/* Route : tirets qui défilent vers l'arrière (la voiture avance vers la gauche) */
+.road {
+  position: absolute; left: 0; right: 0; bottom: 6.5%; height: 3px; opacity: .85;
+  background: linear-gradient(90deg, rgba(255, 255, 255, .85) 0 120px, transparent 120px) 0 0 / 280px 3px repeat-x;
+  animation: roadMove .42s linear infinite;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+.road-2 { bottom: 3.5%; height: 2px; opacity: .5; background-size: 200px 2px; animation-duration: .3s; }
+@keyframes roadMove { to { background-position: 280px 0; } }
+
+/* Lumières lointaines (défilent lentement) */
+.bokeh {
+  position: absolute; left: 0; right: 0; top: 46%; height: 24%; opacity: .5; filter: blur(1.5px);
+  background-image:
+    radial-gradient(circle at 20px 22px, rgba(255, 190, 120, .9) 0 3px, transparent 4px),
+    radial-gradient(circle at 90px 52px, rgba(255, 255, 255, .8) 0 2px, transparent 3px),
+    radial-gradient(circle at 150px 30px, rgba(210, 17, 31, .95) 0 3px, transparent 4px);
+  background-size: 180px 80px, 230px 90px, 310px 70px;
+  animation: bokeh 7s linear infinite;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
+}
+@keyframes bokeh { to { background-position: 180px 0, 230px 0, 310px 0; } }
+
+/* Lignes de vitesse */
+.sline {
+  position: absolute; top: var(--t); left: -35%; width: var(--w); height: 2px; opacity: .5;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .8), transparent);
+  animation: slide var(--d) linear infinite; animation-delay: var(--delay);
+}
+@keyframes slide { from { left: -35%; } to { left: 115%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-car .wheel, .road, .bokeh, .sline { animation: none !important; }
+  .sline { display: none; }
+}
