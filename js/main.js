@@ -30,6 +30,12 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
 let FLEET = DEFAULT_FLEET;
 
+// Langue : L("français", "english") renvoie le texte de la langue choisie (bouton FR | EN)
+const L = (fr, en) => (window.I18N ? I18N.L(fr, en) : fr);
+const dayW = (n) => L(n > 1 ? "jours" : "jour", n > 1 ? "days" : "day");
+const TR = { Berline: "Sedan", Citadine: "City car", SUV: "SUV", "4x4": "4x4", Minibus: "Minibus", Automatique: "Automatic", Manuelle: "Manual", Essence: "Petrol", Diesel: "Diesel", Hybride: "Hybrid", "Électrique": "Electric" };
+const tr = (x) => (window.I18N && I18N.lang === "en" && TR[x]) || x;
+
 // --- Base de données (Firebase) : voitures et réservations gérées dans admin.html ---
 function getDb() {
   const cfg = window.FIREBASE_CONFIG;
@@ -62,13 +68,8 @@ function saveReservation(r) {
     .catch((err) => console.error("Réservation non enregistrée :", err));
 }
 
-const filtersEl = document.getElementById("filters");
-const fleetEl = document.getElementById("fleet");
 const carSelect = document.getElementById("car");
 const form = document.getElementById("booking-form");
-const fleetPrev = document.getElementById("fleet-prev");
-const fleetNext = document.getElementById("fleet-next");
-const fleetBar = document.getElementById("fleet-bar");
 const carPick = document.getElementById("car-pick");
 const deliveryFields = document.getElementById("delivery-fields");
 const deliveryNote = document.getElementById("delivery-note");
@@ -77,55 +78,6 @@ const endInput = document.getElementById("end");
 const estimateLabel = document.getElementById("estimate-label");
 const estimateTotal = document.getElementById("estimate-total");
 const messageEl = document.getElementById("form-message");
-
-let currentCat = "Tous";
-
-// --- Filtres par catégorie ---
-function renderFilters() {
-  const cats = ["Tous", ...new Set(FLEET.map((c) => c.cat))];
-  filtersEl.innerHTML = "";
-  cats.forEach((cat) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "pill";
-    btn.textContent = cat;
-    btn.setAttribute("aria-pressed", String(cat === currentCat));
-    btn.addEventListener("click", () => {
-      currentCat = cat;
-      renderFilters();
-      renderFleet();
-      fleetEl.scrollLeft = 0;
-      updateCarousel();
-    });
-    filtersEl.appendChild(btn);
-  });
-}
-
-// --- Carrousel des véhicules : flèches et barre de progression ---
-function updateCarousel() {
-  const max = fleetEl.scrollWidth - fleetEl.clientWidth;
-  const track = fleetBar.parentElement;
-  track.hidden = max <= 2;
-  if (max <= 2) { fleetPrev.disabled = fleetNext.disabled = true; return; }
-  const width = Math.max((fleetEl.clientWidth / fleetEl.scrollWidth) * 100, 12);
-  fleetBar.style.width = width + "%";
-  fleetBar.style.left = (fleetEl.scrollLeft / max) * (100 - width) + "%";
-  fleetPrev.disabled = fleetEl.scrollLeft <= 2;
-  fleetNext.disabled = fleetEl.scrollLeft >= max - 2;
-}
-function scrollFleet(dir) {
-  const card = fleetEl.querySelector(".card");
-  const step = card ? card.getBoundingClientRect().width + 16 : fleetEl.clientWidth * 0.8;
-  fleetEl.scrollBy({ left: dir * step * (window.innerWidth > 1000 ? 2 : 1), behavior: "smooth" });
-}
-fleetPrev.addEventListener("click", () => scrollFleet(-1));
-fleetNext.addEventListener("click", () => scrollFleet(1));
-fleetEl.addEventListener("scroll", updateCarousel, { passive: true });
-window.addEventListener("resize", updateCarousel);
-fleetEl.addEventListener("keydown", (e) => {
-  if (e.key === "ArrowRight") { e.preventDefault(); scrollFleet(1); }
-  if (e.key === "ArrowLeft") { e.preventDefault(); scrollFleet(-1); }
-});
 
 // --- Galerie photos (jusqu'à 8 par véhicule) ---
 function carImages(car) {
@@ -141,10 +93,10 @@ function buildLightbox() {
   lb.setAttribute("role", "dialog");
   lb.setAttribute("aria-modal", "true");
   lb.innerHTML = `
-    <button type="button" class="lb-close" aria-label="Fermer la galerie">&times;</button>
-    <button type="button" class="lb-nav lb-prev" aria-label="Photo précédente">&#8249;</button>
+    <button type="button" class="lb-close" aria-label="${L("Fermer la galerie", "Close gallery")}">&times;</button>
+    <button type="button" class="lb-nav lb-prev" aria-label="${L("Photo précédente", "Previous photo")}">&#8249;</button>
     <figure class="lb-fig"><img class="lb-img" alt=""><figcaption class="lb-cap"></figcaption></figure>
-    <button type="button" class="lb-nav lb-next" aria-label="Photo suivante">&#8250;</button>
+    <button type="button" class="lb-nav lb-next" aria-label="${L("Photo suivante", "Next photo")}">&#8250;</button>
     <div class="lb-thumbs"></div>`;
   document.body.appendChild(lb);
 }
@@ -162,13 +114,13 @@ function openGallery(car, imgs, opener) {
   function show(n) {
     i = (n + imgs.length) % imgs.length;
     imgEl.src = imgs[i];
-    imgEl.alt = `${car.name}, photo ${i + 1} sur ${imgs.length}`;
+    imgEl.alt = `${car.name}, ${L("photo", "photo")} ${i + 1} ${L("sur", "of")} ${imgs.length}`;
     cap.textContent = `${car.name} · ${i + 1} / ${imgs.length}`;
     thumbs.querySelectorAll("button").forEach((b, k) => b.setAttribute("aria-current", String(k === i)));
   }
 
   thumbs.innerHTML = many
-    ? imgs.map((s, k) => `<button type="button" aria-label="Photo ${k + 1}"><img src="${esc(s)}" alt=""></button>`).join("")
+    ? imgs.map((s, k) => `<button type="button" aria-label="${L("Photo", "Photo")} ${k + 1}"><img src="${esc(s)}" alt=""></button>`).join("")
     : "";
   thumbs.hidden = !many;
   prev.hidden = next.hidden = !many;
@@ -215,60 +167,178 @@ function openGallery(car, imgs, opener) {
   lb.querySelector(".lb-close").focus();
 }
 
-// --- Cartes des véhicules ---
-function renderFleet() {
-  fleetEl.innerHTML = "";
-  if (!FLEET.length) {
-    fleetEl.innerHTML = `<p class="empty">Nos véhicules seront bientôt en ligne. Contactez-nous sur WhatsApp pour connaître les disponibilités.</p>`;
-    updateCarousel();
+// --- Showroom : une voiture sur la plateforme, les autres en vignettes ---
+const srCar = document.getElementById("sr-car");
+const srInfo = document.getElementById("sr-info");
+const srThumbs = document.getElementById("sr-thumbs");
+const srStage = document.getElementById("sr-stage");
+const srPrev = document.getElementById("sr-prev");
+const srNext = document.getElementById("sr-next");
+let cur = 0;
+
+function renderThumbs() {
+  srThumbs.innerHTML = "";
+  FLEET.forEach((car, i) => {
+    const img = carImages(car)[0];
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "thumb";
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(i === cur));
+    b.innerHTML = `<div class="thumb-pic">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : carSvg(car.cat)}</div>
+      <b>${esc(car.name)}</b><span>${fmt(car.price)} / ${L("jour", "day")}</span>`;
+    b.addEventListener("click", () => showCar(i));
+    srThumbs.appendChild(b);
+  });
+}
+
+function showCar(i, animate = true) {
+  if (!FLEET.length) return;
+  const back = i < cur;
+  cur = (i + FLEET.length) % FLEET.length;
+  const car = FLEET[cur];
+  const imgs = carImages(car);
+  const free = car.available !== false;
+
+  srCar.classList.remove("swap", "back");
+  srCar.innerHTML = imgs.length
+    ? `<img class="photo" src="${esc(imgs[0])}" alt="${esc(car.name)}">`
+    : carSvg(car.cat);
+  if (animate) {
+    void srCar.offsetWidth; // relance l'animation
+    srCar.classList.add("swap");
+    if (back) srCar.classList.add("back");
+  }
+
+  srInfo.innerHTML = `
+    <div>
+      <h3 class="sr-name">${esc(car.name)}<small>${esc(tr(car.cat))}</small></h3>
+      <div class="sr-specs">
+        <div class="sr-spec"><span>${L("Places", "Seats")}</span><b>${esc(car.seats)}</b></div>
+        <div class="sr-spec"><span>${L("Boîte", "Gearbox")}</span><b>${esc(tr(car.trans))}</b></div>
+        <div class="sr-spec"><span>${L("Carburant", "Fuel")}</span><b>${esc(tr(car.fuel))}</b></div>
+        <div class="sr-spec"><span>${L("Catégorie", "Category")}</span><b>${esc(tr(car.cat))}</b></div>
+      </div>
+    </div>
+    <div class="sr-buy">
+      <div class="sr-price">${fmt(car.price)} <small>/ ${L("jour", "day")}</small></div>
+      <div class="sr-actions">
+        ${imgs.length >= 4 ? `<button type="button" class="btn btn-ghost" id="sr-360">${L("Vue 360°", "360° view")}</button>` : ""}
+        ${imgs.length ? `<button type="button" class="btn btn-ghost" id="sr-gallery">${L("Galerie", "Gallery")}${imgs.length > 1 ? " (" + imgs.length + ")" : ""}</button>` : ""}
+        ${free ? `<button type="button" class="btn btn-red" id="sr-book">${L("Réserver ce véhicule", "Book this vehicle")}</button>` : `<span class="badge-off">${L("Indisponible", "Unavailable")}</span>`}
+      </div>
+    </div>`;
+
+  const v = document.getElementById("sr-360");
+  if (v) v.addEventListener("click", () => open360(car, imgs, v));
+  const g = document.getElementById("sr-gallery");
+  if (g) g.addEventListener("click", () => openGallery(car, imgs, g));
+  const bk = document.getElementById("sr-book");
+  if (bk) bk.addEventListener("click", () => {
+    carSelect.value = car.name;
+    updateEstimate();
+    document.getElementById("reserver").scrollIntoView({ behavior: "smooth" });
+  });
+
+  srThumbs.querySelectorAll(".thumb").forEach((t, k) => {
+    t.setAttribute("aria-selected", String(k === cur));
+    if (k === cur && animate) t.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+  });
+}
+
+function renderShowroom() {
+  const empty = !FLEET.length;
+  srPrev.hidden = srNext.hidden = empty || FLEET.length < 2;
+  if (empty) {
+    srInfo.innerHTML = `<p class="empty">${L("Nos véhicules seront bientôt en ligne. Contactez-nous sur WhatsApp pour connaître les disponibilités.", "Our vehicles will be online soon. Contact us on WhatsApp to check availability.")}</p>`;
+    srCar.innerHTML = "";
+    srThumbs.innerHTML = "";
     return;
   }
-  FLEET.filter((c) => currentCat === "Tous" || c.cat === currentCat).forEach((car) => {
-    const card = document.createElement("article");
-    card.className = "card";
-    const free = car.available !== false;
+  cur = Math.min(cur, FLEET.length - 1);
+  renderThumbs();
+  showCar(cur, false);
+}
 
-    const imgs = carImages(car);
-    const photoBlock = imgs.length
-      ? `<button type="button" class="card-photo has-photo" aria-label="Voir les photos de ${esc(car.name)}">
-           <img class="bg" src="${esc(imgs[0])}" alt="" aria-hidden="true">
-           <img class="main" src="${esc(imgs[0])}" alt="${esc(car.name)}">
-           ${imgs.length > 1 ? `<span class="photo-count">${imgs.length} photos</span>` : ""}
-         </button>`
-      : `<div class="card-photo">${carSvg(car.cat)}</div>`;
+srPrev.addEventListener("click", () => showCar(cur - 1));
+srNext.addEventListener("click", () => showCar(cur + 1));
+srStage.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") showCar(cur + 1);
+  if (e.key === "ArrowLeft") showCar(cur - 1);
+});
+let sx = null;
+srStage.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; }, { passive: true });
+srStage.addEventListener("touchend", (e) => {
+  if (sx === null) return;
+  const dx = e.changedTouches[0].clientX - sx;
+  if (Math.abs(dx) > 50) showCar(dx < 0 ? cur + 1 : cur - 1);
+  sx = null;
+});
+srStage.tabIndex = 0;
 
-    card.innerHTML = `
-      ${photoBlock}
-      <div class="card-body">
-        <div class="card-head">
-          <h3>${esc(car.name)}</h3>
-          <span class="tag">${esc(car.cat)}</span>
-        </div>
-        <div class="card-specs">${esc(car.seats)} places · ${esc(car.trans)} · ${esc(car.fuel)}</div>
-        <div class="card-foot">
-          <div class="price"><strong>${fmt(car.price)}</strong><span> / jour</span></div>
-          ${free ? `<a class="btn" href="#reserver">Réserver</a>` : `<span class="badge-off">Indisponible</span>`}
-        </div>
-      </div>`;
+// --- Vue 360° : on fait glisser pour tourner autour du véhicule (photos prises en cercle) ---
+let v360 = null;
+function open360(car, imgs, opener) {
+  if (v360) v360.remove();
+  v360 = document.createElement("div");
+  v360.className = "lb v360";
+  v360.setAttribute("role", "dialog");
+  v360.setAttribute("aria-modal", "true");
+  v360.innerHTML = `
+    <button type="button" class="lb-close" aria-label="${L("Fermer", "Close")}">&times;</button>
+    <div class="v360-stage"><img class="v360-img" alt="${esc(car.name)}, 360°" draggable="false"></div>
+    <p class="v360-hint">${L("Faites glisser pour tourner autour du véhicule", "Drag to turn around the vehicle")}</p>
+    <input class="v360-range" type="range" min="0" max="${imgs.length - 1}" value="0" aria-label="${L("Angle de vue", "Viewing angle")}">
+    <p class="lb-cap">${esc(car.name)} · 360°</p>`;
+  document.body.appendChild(v360);
+  document.body.style.overflow = "hidden";
 
-    const photoBtn = card.querySelector(".has-photo");
-    if (photoBtn) photoBtn.addEventListener("click", () => openGallery(car, imgs, photoBtn));
+  const img = v360.querySelector(".v360-img");
+  const range = v360.querySelector(".v360-range");
+  const stage = v360.querySelector(".v360-stage");
+  const n = imgs.length;
+  let i = 0, timer = null, startX = null, startI = 0;
 
-    const btn = card.querySelector(".btn");
-    if (btn) btn.addEventListener("click", () => {
-      carSelect.value = car.name;
-      updateEstimate();
-    });
-    fleetEl.appendChild(card);
+  function show(k) { i = ((k % n) + n) % n; img.src = imgs[i]; range.value = String(i); }
+  function stopAuto() { if (timer) { clearInterval(timer); timer = null; } }
+
+  stage.addEventListener("pointerdown", (e) => { stopAuto(); startX = e.clientX; startI = i; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener("pointermove", (e) => {
+    if (startX === null) return;
+    const step = Math.max(22, stage.clientWidth / n / 1.4);
+    show(startI + Math.round((startX - e.clientX) / step));
   });
-  requestAnimationFrame(updateCarousel);
+  const end = () => { startX = null; };
+  stage.addEventListener("pointerup", end);
+  stage.addEventListener("pointercancel", end);
+  range.addEventListener("input", () => { stopAuto(); show(Number(range.value)); });
+
+  function close() {
+    stopAuto();
+    document.removeEventListener("keydown", onKey);
+    v360.remove(); v360 = null;
+    document.body.style.overflow = "";
+    if (opener) opener.focus();
+  }
+  function onKey(e) {
+    if (e.key === "Escape") close();
+    else if (e.key === "ArrowRight") { stopAuto(); show(i + 1); }
+    else if (e.key === "ArrowLeft") { stopAuto(); show(i - 1); }
+  }
+  v360.querySelector(".lb-close").addEventListener("click", close);
+  v360.addEventListener("click", (e) => { if (e.target === v360) close(); });
+  document.addEventListener("keydown", onKey);
+
+  show(0);
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) timer = setInterval(() => show(i + 1), 1200);
+  v360.querySelector(".lb-close").focus();
 }
 
 // --- Liste déroulante du formulaire ---
 function renderCarSelect() {
   carSelect.innerHTML = FLEET
     .filter((c) => c.available !== false)
-    .map((c) => `<option value="${esc(c.name)}">${esc(c.name)} · ${fmt(c.price)} / jour</option>`)
+    .map((c) => `<option value="${esc(c.name)}">${esc(c.name)} · ${fmt(c.price)} / ${L("jour", "day")}</option>`)
     .join("");
 }
 
@@ -279,7 +349,7 @@ function renderCarPick() {
   const img = carImages(car)[0];
   carPick.innerHTML = `
     <div class="pthumb">${img ? `<img src="${esc(img)}" alt="">` : ""}</div>
-    <div><strong>${esc(car.name)}</strong><span>${esc(car.seats)} places · ${esc(car.trans)} · ${esc(car.fuel)}</span></div>`;
+    <div><strong>${esc(car.name)}</strong><span>${esc(car.seats)} ${L("places", "seats")} · ${esc(tr(car.trans))} · ${esc(tr(car.fuel))}</span></div>`;
 }
 
 // --- Calcul du prix : location + chauffeur (par jour) + livraison (une fois) ---
@@ -307,23 +377,26 @@ function updateEstimate() {
   renderCarPick();
 
   if (!p.car) {
-    estimateLabel.textContent = "Aucun véhicule disponible pour le moment";
+    estimateLabel.textContent = L("Aucun véhicule disponible pour le moment", "No vehicle available right now");
     estimateTotal.textContent = "";
+    $id("mini-total").textContent = "";
     return;
   }
 
-  $id("r-car-label").textContent = p.days > 0 ? `Location · ${p.days} ${p.days > 1 ? "jours" : "jour"}` : "Location";
-  $id("r-car").textContent = p.days > 0 ? fmt(p.rental) : fmt(p.car.price) + " / jour";
-  $id("r-driver").textContent = !p.driver ? "0 FCFA" : p.days > 0 ? fmt(p.driverCost) : "+" + fmt(DRIVER_PER_DAY) + " / jour";
+  $id("r-car-label").textContent = p.days > 0 ? `${L("Location", "Rental")} · ${p.days} ${dayW(p.days)}` : L("Location", "Rental");
+  $id("r-car").textContent = p.days > 0 ? fmt(p.rental) : fmt(p.car.price) + " / " + L("jour", "day");
+  $id("r-driver").textContent = !p.driver ? "0 FCFA" : p.days > 0 ? fmt(p.driverCost) : "+" + fmt(DRIVER_PER_DAY) + " / " + L("jour", "day");
   $id("r-delivery").textContent = fmt(p.deliveryCost);
 
   if (p.days > 0) {
-    estimateLabel.textContent = `Total estimé pour ${p.days} ${p.days > 1 ? "jours" : "jour"}`;
+    estimateLabel.textContent = `${L("Total estimé pour", "Estimated total for")} ${p.days} ${dayW(p.days)}`;
     estimateTotal.textContent = fmt(p.total);
   } else {
-    estimateLabel.textContent = "Choisissez vos dates pour voir le total estimé";
-    estimateTotal.textContent = fmt(p.car.price + (p.driver ? DRIVER_PER_DAY : 0)) + " / jour" + (p.delivery ? " + livraison" : "");
+    estimateLabel.textContent = L("Choisissez vos dates pour voir le total estimé", "Pick your dates to see the estimated total");
+    estimateTotal.textContent = fmt(p.car.price + (p.driver ? DRIVER_PER_DAY : 0)) + " / " + L("jour", "day") + (p.delivery ? L(" + livraison", " + delivery") : "");
   }
+  $id("mini-label").textContent = p.days > 0 ? `Total · ${p.days} ${dayW(p.days)}` : L("Par jour", "Per day");
+  $id("mini-total").textContent = p.days > 0 ? fmt(p.total) : fmt(p.car.price + (p.driver ? DRIVER_PER_DAY : 0));
 }
 
 // Livraison : affiche l'adresse seulement si elle est demandée
@@ -331,8 +404,8 @@ function updateDelivery() {
   const on = form.elements.delivery.value === "1";
   deliveryFields.hidden = !on;
   deliveryNote.textContent = on
-    ? `Livraison à votre adresse : +${fmt(DELIVERY_FEE)}.`
-    : "Vous récupérez le véhicule auprès de l'agence à Dakar.";
+    ? L(`Livraison à votre adresse : +${fmt(DELIVERY_FEE)}.`, `Delivery to your address: +${fmt(DELIVERY_FEE)}.`)
+    : L("Vous récupérez le véhicule auprès de l'agence à Dakar.", "You pick up the vehicle at our Dakar agency.");
   updateEstimate();
 }
 
@@ -358,21 +431,30 @@ form.addEventListener("submit", (e) => {
     if (empty) ok = false;
   });
   if (!p.delivery) addressInput.classList.remove("invalid");
-  if (!ok) return showMessage("Merci de remplir tous les champs.", true);
-  if (p.days <= 0) return showMessage("La date de retour doit être après la date de départ.", true);
-  if (!p.car) return showMessage("Choisissez un véhicule disponible.", true);
+  if (!ok) return showMessage(L("Merci de remplir tous les champs.", "Please fill in all fields."), true);
+  if (p.days <= 0) return showMessage(L("La date de retour doit être après la date de départ.", "The return date must be after the departure date."), true);
+  if (!p.car) return showMessage(L("Choisissez un véhicule disponible.", "Choose an available vehicle."), true);
 
-  const place = p.delivery ? String(data.get("city")) : "Retrait à l'agence";
+  const place = p.delivery ? String(data.get("city")) : "Retrait à l'agence"; // l'espace admin reste en français
   const address = p.delivery ? String(data.get("address")).trim().slice(0, 200) : "";
-  const text =
-    `Bonjour, je souhaite réserver :\n` +
-    `Véhicule : ${p.car.name}\n` +
-    `Du ${data.get("start")} au ${data.get("end")} (${p.days} ${p.days > 1 ? "jours" : "jour"})\n` +
-    `Chauffeur : ${p.driver ? `Oui (+${fmt(DRIVER_PER_DAY)} / jour)` : "Non"}\n` +
-    `Livraison : ${p.delivery ? `Oui (+${fmt(DELIVERY_FEE)}) - ${place}, ${address}` : "Non (retrait à l'agence)"}\n` +
-    `Total estimé : ${fmt(p.total)}\n` +
-    `Nom : ${data.get("nom")}\n` +
-    `Téléphone : ${data.get("tel")}`;
+  const en = window.I18N && I18N.lang === "en";
+  const text = en
+    ? `Hello, I would like to book:\n` +
+      `Vehicle: ${p.car.name}\n` +
+      `From ${data.get("start")} to ${data.get("end")} (${p.days} ${dayW(p.days)})\n` +
+      `Driver: ${p.driver ? `Yes (+${fmt(DRIVER_PER_DAY)} / day)` : "No"}\n` +
+      `Delivery: ${p.delivery ? `Yes (+${fmt(DELIVERY_FEE)}) - ${place}, ${address}` : "No (pick-up at the agency)"}\n` +
+      `Estimated total: ${fmt(p.total)}\n` +
+      `Name: ${data.get("nom")}\n` +
+      `Phone: ${data.get("tel")}`
+    : `Bonjour, je souhaite réserver :\n` +
+      `Véhicule : ${p.car.name}\n` +
+      `Du ${data.get("start")} au ${data.get("end")} (${p.days} ${dayW(p.days)})\n` +
+      `Chauffeur : ${p.driver ? `Oui (+${fmt(DRIVER_PER_DAY)} / jour)` : "Non"}\n` +
+      `Livraison : ${p.delivery ? `Oui (+${fmt(DELIVERY_FEE)}) - ${place}, ${address}` : "Non (retrait à l'agence)"}\n` +
+      `Total estimé : ${fmt(p.total)}\n` +
+      `Nom : ${data.get("nom")}\n` +
+      `Téléphone : ${data.get("tel")}`;
 
   const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
   window.open(url, "_blank", "noopener");
@@ -390,7 +472,7 @@ form.addEventListener("submit", (e) => {
     delivery: p.delivery,
     address
   });
-  showMessage("Votre demande s'ouvre dans WhatsApp. Envoyez le message pour la confirmer.");
+  showMessage(L("Votre demande s'ouvre dans WhatsApp. Envoyez le message pour la confirmer.", "Your request is opening in WhatsApp. Send the message to confirm it."));
 });
 
 [startInput, endInput, carSelect].forEach((el) => el.addEventListener("change", updateEstimate));
@@ -409,7 +491,8 @@ const navEl = document.getElementById("nav");
 function setMenu(open) {
   navEl.classList.toggle("open", open);
   menuBtn.setAttribute("aria-expanded", String(open));
-  menuBtn.setAttribute("aria-label", open ? "Fermer le menu" : "Ouvrir le menu");
+  menuBtn.setAttribute("aria-label", open ? L("Fermer le menu", "Close menu") : L("Ouvrir le menu", "Open menu"));
+  document.body.style.overflow = open ? "hidden" : "";
 }
 menuBtn.addEventListener("click", () => setMenu(!navEl.classList.contains("open")));
 navEl.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
@@ -448,42 +531,86 @@ function carSvg(type) {
   </svg>`;
 }
 
+// --- Effets : fond qui s'assombrit, barre de progression, en-tête ---
+const rootEl = document.documentElement;
+const headerEl = document.getElementById("header");
+const progressBar = document.getElementById("progress-bar");
+let ticking = false;
+function onScroll() {
+  const y = window.scrollY;
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  rootEl.style.setProperty("--dim", Math.min(Math.max(y / (window.innerHeight * 1.1), 0), 0.8).toFixed(3));
+  progressBar.style.height = (h > 0 ? (y / h) * 100 : 0) + "%";
+  headerEl.classList.toggle("solid", y > 40);
+  ticking = false;
+}
+window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+onScroll();
+
+// --- Vidéo d'ouverture (optionnelle : images/hero.mp4) ---
+const bgEl = document.querySelector(".bg");
+const video = document.getElementById("hero-video");
+const soundBtn = document.getElementById("sound-btn");
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (video && !reduceMotion) {
+  video.addEventListener("canplay", () => {
+    bgEl.classList.add("has-video");
+    soundBtn.hidden = false;
+    video.play().catch(() => {});
+  }, { once: true });
+  video.load();
+}
+soundBtn.addEventListener("click", () => {
+  video.muted = !video.muted;
+  updateSoundLabel();
+  soundBtn.setAttribute("aria-pressed", String(!video.muted));
+});
+function updateSoundLabel() {
+  soundBtn.textContent = video.muted ? L("Activer le son", "Sound on") : L("Couper le son", "Sound off");
+}
+
 // --- Apparition au défilement ---
 function setupReveal() {
-  const items = document.querySelectorAll(".section-title, .section-intro, .filters, .booking, .service, .terms > div, .contact-inner > *");
-  items.forEach((el, i) => {
-    el.classList.add("reveal");
-    el.style.transitionDelay = (i % 4) * 80 + "ms";
-  });
-  if (!("IntersectionObserver" in window)) {
-    items.forEach((el) => el.classList.add("in"));
-    return;
-  }
+  const items = document.querySelectorAll(".hero-inner > *, .chapter-inner > *, .trio-item, .service, .showroom-inner > *, .booking-sec .wrap > p, .step, .recap, .term, .contact-inner > *");
+  items.forEach((el, i) => { el.classList.add("reveal"); el.style.transitionDelay = (i % 4) * 70 + "ms"; });
+  if (!("IntersectionObserver" in window)) { items.forEach((el) => el.classList.add("in")); return; }
   const io = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("in");
-        io.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.15 });
+    entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
+  }, { threshold: 0.12 });
   items.forEach((el) => io.observe(el));
 }
 
 // --- Démarrage ---
 function renderAll() {
-  renderFilters();
-  renderFleet();
+  renderShowroom();
   renderCarSelect();
-  if (FLEET.some((c) => c.name === "Ford Fusion" && c.available !== false)) carSelect.value = "Ford Fusion";
+  const ford = FLEET.findIndex((c) => c.name === "Ford Fusion" && c.available !== false);
+  if (ford >= 0) carSelect.value = "Ford Fusion";
   updateDelivery();
   const prices = FLEET.filter((c) => c.available !== false && Number(c.price) > 0).map((c) => Number(c.price));
   if (prices.length) document.getElementById("hero-price").textContent = fmt(Math.min(...prices));
 }
 
+// Changement de langue : on redessine les textes créés par le script
+if (window.I18N) {
+  I18N.onChange(() => {
+    if (lb) { lb.remove(); lb = null; document.body.style.overflow = ""; }
+    if (v360) { v360.remove(); v360 = null; document.body.style.overflow = ""; }
+    messageEl.hidden = true;
+    renderShowroom();
+    const keep = carSelect.value;
+    renderCarSelect();
+    if (keep) carSelect.value = keep;
+    updateDelivery();
+    updateSoundLabel();
+    setMenu(false);
+  });
+  I18N.init();
+}
+
 setupReveal();
 if (db) {
-  fleetEl.innerHTML = `<p class="empty">Chargement des véhicules…</p>`;
+  srInfo.innerHTML = `<p class="empty">${L("Chargement des véhicules…", "Loading vehicles…")}</p>`;
   loadFleet().then(renderAll);
 } else {
   renderAll();
