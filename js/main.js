@@ -3,7 +3,7 @@
 // ============================================================
 
 // Numéro WhatsApp au format international, sans + ni espaces
-const WHATSAPP_NUMBER = "221704890989";
+const WHATSAPP_NUMBER = "221774729776";
 
 // Options payantes du formulaire de réservation (en FCFA)
 const DRIVER_PER_DAY = 20000; // chauffeur, par jour (24h)
