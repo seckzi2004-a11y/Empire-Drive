@@ -25,7 +25,7 @@ html.intro.intro-done .top { animation: topIn .9s .5s cubic-bezier(.2, .8, .2, 1
 html.intro:not(.intro-done) .bg-car { opacity: 0; }
 html.intro.intro-done .bg-car {
   --tx: 0px;
-  animation: carIn 1.9s .1s cubic-bezier(.16, .84, .24, 1) both, drive 1.3s ease-in-out 2.1s infinite;
+  animation: carIn 1.9s .1s cubic-bezier(.16, .84, .24, 1) both, float 9s ease-in-out 2.1s infinite;
 }
 @keyframes carIn {
   from { opacity: 0; translate: calc(var(--tx) + 48vw) 0; filter: blur(16px) drop-shadow(0 30px 50px rgba(0, 0, 0, .7)); }
