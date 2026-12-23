@@ -12,7 +12,7 @@ html.intro:not(.intro-done) body { overflow: hidden; }
 
 .splash-inner { text-align: center; }
 .splash img { width: min(260px, 58vw); height: auto; margin-inline: auto; animation: splashLogo 1.2s ease both; }
-.splash-line { display: block; height: 2px; width: 0; margin: 18px auto 0; background: linear-gradient(90deg, transparent, #D2111F, transparent); animation: splashLine 1.3s .3s ease forwards; }
+.splash-line { display: block; height: 2px; width: 0; margin: 18px auto 0; background: linear-gradient(90deg, transparent, #C6F51A, transparent); animation: splashLine 1.3s .3s ease forwards; }
 @keyframes splashLogo { from { opacity: 0; transform: scale(.92); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes splashLine { to { width: min(340px, 72vw); } }
 
@@ -25,7 +25,7 @@ html.intro.intro-done .top { animation: topIn .9s .5s cubic-bezier(.2, .8, .2, 1
 html.intro:not(.intro-done) .bg-car { opacity: 0; }
 html.intro.intro-done .bg-car {
   --tx: 0px;
-  animation: carIn 1.9s .1s cubic-bezier(.16, .84, .24, 1) both, float 9s ease-in-out 2.1s infinite;
+  animation: carIn 1.9s .1s cubic-bezier(.16, .84, .24, 1) both, drive 1.3s ease-in-out 2.1s infinite;
 }
 @keyframes carIn {
   from { opacity: 0; translate: calc(var(--tx) + 48vw) 0; filter: blur(16px) drop-shadow(0 30px 50px rgba(0, 0, 0, .7)); }
