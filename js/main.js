@@ -9,7 +9,7 @@ const WHATSAPP_NUMBER = "221774729776";
 // 1. Va sur https://web3forms.com, écris l'adresse qui doit RECEVOIR les réservations.
 // 2. Tu reçois une "Access Key" par e-mail : colle-la entre les guillemets ci-dessous.
 // Laisse vide pour ne pas envoyer d'e-mail.
-const WEB3FORMS_KEY = "34ccce1a-8fac-49d9-a8fc-073cc2f8f8f0";;
+const WEB3FORMS_KEY = "3fe8fd92-6817-48cc-8e7b-4600d174988e";;
 
 // Options payantes du formulaire de réservation (en FCFA)
 const DRIVER_PER_DAY = 20000; // chauffeur, par jour (24h)
