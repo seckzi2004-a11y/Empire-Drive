@@ -5,6 +5,12 @@
 // Numéro WhatsApp au format international, sans + ni espaces
 const WHATSAPP_NUMBER = "221774729776";
 
+// E-mail à chaque réservation (service gratuit Web3Forms, 250 e-mails par mois).
+// 1. Va sur https://web3forms.com, écris l'adresse qui doit RECEVOIR les réservations.
+// 2. Tu reçois une "Access Key" par e-mail : colle-la entre les guillemets ci-dessous.
+// Laisse vide pour ne pas envoyer d'e-mail.
+const WEB3FORMS_KEY = "";
+
 // Options payantes du formulaire de réservation (en FCFA)
 const DRIVER_PER_DAY = 20000; // chauffeur, par jour (24h)
 const DELIVERY_FEE = 10000;   // livraison du véhicule, une seule fois
@@ -59,6 +65,33 @@ async function loadFleet() {
     console.error("Impossible de charger les véhicules :", err);
     FLEET = DEFAULT_FLEET;
   }
+}
+
+// Envoie un e-mail au propriétaire pour chaque demande (en français, quelle que soit la langue du client)
+function sendReservationEmail(r) {
+  if (!WEB3FORMS_KEY) return;
+  try {
+    fetch("https://api.web3forms.com/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      keepalive: true,
+      body: JSON.stringify({
+        access_key: WEB3FORMS_KEY,
+        subject: `Nouvelle réservation : ${r.car} - ${r.nom}`,
+        from_name: "Site Empire Drive",
+        nom: r.nom,
+        telephone: r.tel,
+        vehicule: r.car,
+        depart: r.start,
+        retour: r.end,
+        jours: r.days,
+        chauffeur: r.driver ? "Oui" : "Non",
+        livraison: r.delivery ? `Oui : ${r.city}, ${r.address}` : "Non (retrait à l'agence)",
+        total_estime: r.total + " FCFA",
+        whatsapp_client: "https://wa.me/" + String(r.tel).replace(/[^0-9]/g, "")
+      })
+    }).catch(() => {});
+  } catch (e) { /* l'e-mail est un plus : on ne bloque jamais la réservation */ }
 }
 
 function saveReservation(r) {
@@ -459,7 +492,7 @@ form.addEventListener("submit", (e) => {
   const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
   window.open(url, "_blank", "noopener");
   // Enregistre aussi la demande dans l'espace admin (si Firebase est configuré)
-  saveReservation({
+  const reservation = {
     nom: String(data.get("nom")).trim().slice(0, 100),
     tel: String(data.get("tel")).trim().slice(0, 40),
     car: p.car.name,
@@ -471,7 +504,9 @@ form.addEventListener("submit", (e) => {
     driver: p.driver,
     delivery: p.delivery,
     address
-  });
+  };
+  saveReservation(reservation);
+  sendReservationEmail(reservation);
   showMessage(L("Votre demande s'ouvre dans WhatsApp. Envoyez le message pour la confirmer.", "Your request is opening in WhatsApp. Send the message to confirm it."));
 });
 
