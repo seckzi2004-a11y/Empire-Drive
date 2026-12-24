@@ -407,3 +407,7 @@ input.invalid { border-color: #ff5a64; }
 .term.term-cta { background: linear-gradient(160deg, var(--red), var(--red-dark)); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .term.term-cta h3 { color: #0B0D05; }
 .term.term-cta p { color: #131800; font-weight: 500; }
+
+/* Image d'attente : une capture de la vidéo (images/poster.jpg) s'affiche pendant que la vidéo se charge */
+.bg-fallback { background: url("../images/poster.jpg") center / cover no-repeat; }
+.bg-fallback::before { opacity: .55; }
