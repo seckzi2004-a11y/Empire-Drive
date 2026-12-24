@@ -157,7 +157,7 @@ p { margin: 0; }
 .sound-btn {
   position: absolute; left: max(20px, 5vw); bottom: 34px;
   padding: 10px 18px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .35);
-  background: rgba(7, 7, 10, .55); color: #fff; font: 500 .85rem var(--font-body); cursor: pointer; backdrop-filter: blur(8px);
+  background: rgba(7, 7, 10, .55); color: #fff; font: 500 .85rem var(--font-body); cursor: pointer; 
 }
 .sound-btn:hover { background: rgba(255, 255, 255, .15); }
 .scroll-cue { position: absolute; left: 50%; bottom: 26px; width: 26px; height: 42px; border: 2px solid rgba(255, 255, 255, .45); border-radius: 14px; transform: translateX(-50%); }
@@ -182,7 +182,7 @@ p { margin: 0; }
 .services { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 52px; }
 .service {
   padding: 26px 22px; border-radius: var(--radius); border: 1px solid var(--line);
-  background: rgba(14, 14, 19, .6); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  background: rgba(14, 14, 19, .66); 
   transition: transform .3s ease, border-color .3s ease;
 }
 .service:hover { transform: translateY(-4px); border-color: rgba(185, 190, 200, .5); }
@@ -397,8 +397,8 @@ input.invalid { border-color: #ff5a64; }
 
 /* Cartes en « verre » : fond sombre léger + flou, le texte reste lisible */
 .service, .term, .step, .recap {
-  background: rgba(10, 11, 14, .48);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  background: rgba(10, 11, 14, .66);
+  
 }
 .opt span, input, select, textarea { background: rgba(10, 11, 14, .55); }
 .thumb-pic, .pthumb { background: rgba(10, 11, 14, .45); }
